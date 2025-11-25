@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Hifamiye</title>
+    
+    <!-- Libraries -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --bg: #0f172a; --card: #1e293b; --input: #334155;
+            --primary: #6366f1; --text: #f8fafc; --text-muted: #94a3b8;
+            --success: #10b981; --danger: #ef4444; --gold: #fbbf24;
+            --border: 1px solid rgba(255,255,255,0.1);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Plus Jakarta Sans', sans-serif; outline:none; }
+        body { background: var(--bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Sidebar */
+        .sidebar { width: 260px; background: #161b22; border-right: var(--border); display: flex; flex-direction: column; }
+        .logo { padding: 25px; font-size: 22px; font-weight: 800; color: var(--primary); border-bottom: var(--border); letter-spacing: 1px; }
+        .menu { padding: 15px; flex: 1; overflow-y: auto; }
+        .item { padding: 12px 15px; margin-bottom: 5px; border-radius: 10px; color: var(--text-muted); cursor: pointer; display: flex; align-items: center; gap: 12px; font-size: 14px; transition: 0.2s; }
+        .item:hover, .item.active { background: var(--primary); color: white; font-weight: 600; }
+        
+        /* Main Content */
+        .main { flex: 1; display: flex; flex-direction: column; }
+        .topbar { padding: 20px 30px; border-bottom: var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg); }
+        .content { padding: 30px; overflow-y: auto; flex: 1; }
+
+        /* Cards */
+        .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: var(--card); padding: 20px; border-radius: 16px; border: var(--border); border-left: 4px solid var(--primary); }
+        .stat-num { font-size: 28px; font-weight: 800; margin-top: 5px; }
+
+        /* Tables & Lists */
+        .panel { background: var(--card); border-radius: 16px; border: var(--border); padding: 25px; margin-bottom: 20px; }
+        .panel h3 { margin-bottom: 20px; font-size: 18px; border-bottom: var(--border); padding-bottom: 10px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 15px; text-align: left; border-bottom: var(--border); }
+        th { color: var(--text-muted); font-weight: 600; }
+        tr:last-child td { border-bottom: none; }
+
+        /* Forms */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+        .inp { width: 100%; padding: 12px; background: var(--bg); border: 1px solid var(--input); border-radius: 8px; color: white; }
+        .btn { padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 6px; cursor: pointer; border: none; color: white; margin-right: 5px; }
+        .bg-g { background: var(--success); } .bg-r { background: var(--danger); } .bg-b { background: #38bdf8; }
+
+        /* Login */
+        #login-screen { position: fixed; inset: 0; background: var(--bg); z-index: 999; display: flex; justify-content: center; align-items: center; }
+        .login-box { background: var(--card); padding: 40px; border-radius: 20px; width: 350px; text-align: center; border: var(--border); }
+
+        /* Utility */
+        .hidden { display: none !important; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+        .b-pen { background: rgba(251, 191, 36, 0.2); color: var(--gold); }
+        .b-suc { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        
+        @media(max-width: 768px) {
+            .sidebar { width: 70px; } .logo span, .item span { display: none; } .item { justify-content: center; } .content { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <h2 style="color:var(--primary); margin-bottom:10px;">Admin Access</h2>
+            <input type="password" id="adm-pass" class="inp" placeholder="Enter Key" style="text-align:center; margin-bottom:15px;">
+            <button class="btn" onclick="checkLogin()" style="width:100%">Login</button>
+        </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo"><i class="fas fa-shield-alt"></i> <span>Hifamiye</span></div>
+        <div class="menu">
+            <div class="item active" onclick="nav('home', this)"><i class="fas fa-chart-pie"></i> <span>Dashboard</span></div>
+            <div class="item" onclick="nav('money', this)"><i class="fas fa-wallet"></i> <span>Transactions</span></div>
+            <div class="item" onclick="nav('orders', this)"><i class="fas fa-shopping-cart"></i> <span>Orders (FF/Mail)</span></div>
+            <div class="item" onclick="nav('tasks', this)"><i class="fas fa-tasks"></i> <span>Task Manager</span></div>
+            <div class="item" onclick="nav('users', this)"><i class="fas fa-users"></i> <span>Users</span></div>
+            <div class="item" onclick="nav('pack', this)"><i class="fas fa-crown"></i> <span>Packages</span></div>
+            <div class="item" onclick="nav('set', this)"><i class="fas fa-cogs"></i> <span>Settings</span></div>
+            <div class="item" style="margin-top:auto; color:var(--danger)" onclick="location.reload()"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></div>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <h3 id="page-title">Dashboard</h3>
+            <div style="font-size:12px; color:var(--success)">● System Active</div>
+        </div>
+
+        <div class="content">
+            
+            <!-- 1. DASHBOARD -->
+            <div id="v-home" class="view-section">
+                <div class="grid-4">
+                    <div class="stat-card"><div style="color:var(--text-muted)">Total Users</div><div class="stat-num" id="s-users">0</div></div>
+                    <div class="stat-card" style="border-color:var(--success)"><div style="color:var(--text-muted)">Holdings</div><div class="stat-num">৳<span id="s-bal">0</span></div></div>
+                    <div class="stat-card" style="border-color:var(--gold)"><div style="color:var(--text-muted)">Pending Dep</div><div class="stat-num" id="s-dep">0</div></div>
+                    <div class="stat-card" style="border-color:var(--danger)"><div style="color:var(--text-muted)">Pending With</div><div class="stat-num" id="s-with">0</div></div>
+                </div>
+            </div>
+
+            <!-- 2. MONEY (Dep/With) -->
+            <div id="v-money" class="view-section hidden">
+                <div class="panel">
+                    <h3>Pending Deposits</h3>
+                    <table>
+                        <thead><tr><th>User</th><th>Amount</th><th>TrxID/Method</th><th>Action</th></tr></thead>
+                        <tbody id="dep-list"></tbody>
+                    </table>
+                </div>
+                <div class="panel">
+                    <h3>Pending Withdraws</h3>
+                    <table>
+                        <thead><tr><th>User</th><th>Amount</th><th>Number/Method</th><th>Action</th></tr></thead>
+                        <tbody id="with-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. ORDERS (FF & Gmail) -->
+            <div id="v-orders" class="view-section hidden">
+                <div class="panel">
+                    <h3>FF Topup & Gmail Orders</h3>
+                    <table>
+                        <thead><tr><th>Type</th><th>Details</th><th>Status</th><th>Action</th></tr></thead>
+                        <tbody id="order-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 4. TASKS & PROOFS -->
+            <div id="v-tasks" class="view-section hidden">
+                <div class="panel">
+                    <h3>Add New Task</h3>
+                    <div class="form-grid">
+                        <input id="t-title" class="inp" placeholder="Task Title">
+                        <input id="t-rew" type="number" class="inp" placeholder="Reward (৳)">
+                    </div>
+                    <input id="t-link" class="inp" placeholder="Task Link" style="margin-bottom:15px;">
+                    <button class="btn" onclick="addTask()">Create Task</button>
+                </div>
+                
+                <div class="panel">
+                    <h3>Pending Proofs (Screenshots)</h3>
+                    <table>
+                        <thead><tr><th>Task</th><th>Proof Name</th><th>User</th><th>Action</th></tr></thead>
+                        <tbody id="proof-list"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 5. USERS -->
+            <div id="v-users" class="view-section hidden">
+                <div class="panel">
+                    <input id="search-u" class="inp" placeholder="Search User..." onkeyup="searchUser()">
+                    <div style="margin-top:15px; max-height:400px; overflow-y:auto;">
+                        <table>
+                            <thead><tr><th>Name</th><th>Balance</th><th>Plan</th><th>Action</th></tr></thead>
+                            <tbody id="user-list"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. PACKAGES -->
+            <div id="v-pack" class="view-section hidden">
+                <div class="panel">
+                    <h3>Create Package</h3>
+                    <div class="form-grid">
+                        <input id="pk-name" class="inp" placeholder="Name (e.g. Diamond)">
+                        <input id="pk-price" type="number" class="inp" placeholder="Price (৳)">
+                    </div>
+                    <button class="btn" onclick="addPkg()">Add Package</button>
+                </div>
+                <div class="panel">
+                    <h3>Active Plans</h3>
+                    <tbody id="pkg-list-view"></tbody>
+                    <!-- List logic same as others -->
+                    <div id="pkg-list-cont"></div>
+                </div>
+            </div>
+
+            <!-- 7. SETTINGS -->
+            <div id="v-set" class="view-section hidden">
+                <div class="panel">
+                    <h3>Payment Numbers</h3>
+                    <div class="form-grid">
+                        <div><label>Bkash Number</label><input id="set-bkash" class="inp"></div>
+                        <div><label>Nagad Number</label><input id="set-nagad" class="inp"></div>
+                    </div>
+                    <button class="btn" onclick="saveSet()">Update Settings</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIG ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDA-uOW7MCFrU3ERQo_IyVValzPHbZz71I",
+            authDomain: "hifamiye.firebaseapp.com",
+            databaseURL: "https://hifamiye-default-rtdb.firebaseio.com",
+            projectId: "hifamiye",
+            storageBucket: "hifamiye.firebasestorage.app",
+            messagingSenderId: "517054044848",
+            appId: "1:517054044848:web:6f08a1683db66fac827975",
+            measurementId: "G-9TSNDR5QND"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // --- AUTH ---
+        function checkLogin(){
+            if(document.getElementById('adm-pass').value === '1234') { // Password
+                document.getElementById('login-screen').style.display='none';
+                initData();
+            } else Swal.fire('Error','Wrong Key','error');
+        }
+
+        function initData(){
+            loadStats(); loadFinance(); loadOrders(); loadTasks(); loadUsers(); loadPkgs(); loadSet();
+        }
+
+        // --- 1. DASHBOARD ---
+        function loadStats(){
+            db.collection('users').onSnapshot(s=>{
+                document.getElementById('s-users').innerText = s.size;
+                let b=0; s.forEach(d=> b += (d.data().balance||0));
+                document.getElementById('s-bal').innerText = b.toFixed(0);
+            });
+            db.collection('deposits').where('status','==','pending').onSnapshot(s=>document.getElementById('s-dep').innerText=s.size);
+            db.collection('withdrawals').where('status','==','pending').onSnapshot(s=>document.getElementById('s-with').innerText=s.size);
+        }
+
+        // --- 2. FINANCE ---
+        function loadFinance(){
+            // Deposits
+            db.collection('deposits').where('status','==','pending').onSnapshot(s=>{
+                let h=''; s.forEach(d=>{ let v=d.data();
+                    h+=`<tr><td>${v.uid.substring(0,6)}</td><td>৳${v.amount}</td><td>${v.method}<br><small>${v.trx}</small></td>
+                    <td><button class="btn-sm bg-g" onclick="depAct('${d.id}','${v.uid}',${v.amount},'app')">✔</button> <button class="btn-sm bg-r" onclick="depAct('${d.id}',null,0,'rej')">✖</button></td></tr>`;
+                });
+                document.getElementById('dep-list').innerHTML = h || "<tr><td colspan='4'>No pending deposits</td></tr>";
+            });
+            // Withdraws
+            db.collection('withdrawals').where('status','==','pending').onSnapshot(s=>{
+                let h=''; s.forEach(d=>{ let v=d.data();
+                    h+=`<tr><td>${v.uid.substring(0,6)}</td><td>৳${v.amount}</td><td>${v.method}<br><small>${v.num}</small></td>
+                    <td><button class="btn-sm bg-g" onclick="withAct('${d.id}',null,0,'app')">Pay</button> <button class="btn-sm bg-r" onclick="withAct('${d.id}','${v.uid}',${v.amount},'rej')">Refund</button></td></tr>`;
+                });
+                document.getElementById('with-list').innerHTML = h || "<tr><td colspan='4'>No pending withdraws</td></tr>";
+            });
+        }
+        async function depAct(id,uid,amt,type){
+            if(!confirm('Confirm?')) return;
+            if(type=='app') await db.collection('users').doc(uid).update({balance:firebase.firestore.FieldValue.increment(amt)});
+            await db.collection('deposits').doc(id).update({status: type=='app'?'approved':'rejected'});
+        }
+        async function withAct(id,uid,amt,type){
+            if(!confirm('Confirm?')) return;
+            if(type=='rej') await db.collection('users').doc(uid).update({balance:firebase.firestore.FieldValue.increment(amt)});
+            await db.collection('withdrawals').doc(id).update({status: type=='app'?'approved':'rejected'});
+        }
+
+        // --- 3. ORDERS (FF/GMAIL) ---
+        function loadOrders(){
+            db.collection('orders').where('status','==','pending').onSnapshot(s=>{
+                let h=''; s.forEach(d=>{ let v=d.data();
+                    let det = v.type=='FF' ? `ID: ${v.id} | ${v.item}` : `Mail: ${v.mail} | Pass: ${v.pass}`;
+                    h+=`<tr><td><span class="badge b-pen">${v.type}</span></td><td>${det}</td><td>Pending</td>
+                    <td><button class="btn-sm bg-g" onclick="ordAct('${d.id}')">Done</button></td></tr>`;
+                });
+                document.getElementById('order-list').innerHTML = h || "<tr><td colspan='4'>No pending orders</td></tr>";
+            });
+        }
+        async function ordAct(id){ await db.collection('orders').doc(id).update({status:'completed'}); }
+
+        // --- 4. TASKS ---
+        async function addTask(){
+            let t={title:document.getElementById('t-title').value, reward:parseInt(document.getElementById('t-rew').value), link:document.getElementById('t-link').value};
+            if(t.title){ await db.collection('tasks').add(t); Swal.fire('Added'); }
+        }
+        function loadTasks(){
+            // Proofs
+            db.collection('task_subs').where('status','==','pending').onSnapshot(s=>{
+                let h=''; s.forEach(d=>{ let v=d.data();
+                    h+=`<tr><td>ID: ${v.tid}</td><td>${v.img}</td><td>${v.uid.substring(0,5)}</td>
+                    <td><button class="btn-sm bg-g" onclick="taskAct('${d.id}','${v.uid}',${v.rew},'app')">✔</button> <button class="btn-sm bg-r" onclick="taskAct('${d.id}',null,0,'rej')">✖</button></td></tr>`;
+                });
+                document.getElementById('proof-list').innerHTML = h || "<tr><td colspan='4'>No proofs</td></tr>";
+            });
+        }
+        async function taskAct(id,uid,rew,type){
+            if(type=='app') await db.collection('users').doc(uid).update({balance:firebase.firestore.FieldValue.increment(rew)});
+            await db.collection('task_subs').doc(id).update({status: type=='app'?'approved':'rejected'});
+        }
+
+        // --- 5. USERS ---
+        function loadUsers(){
+            db.collection('users').onSnapshot(s=>{
+                let h=''; s.forEach(d=>{ let u=d.data();
+                    h+=`<tr><td>${u.name}<br><small>${u.email}</small></td><td>৳${(u.balance||0).toFixed(2)} <i class="fas fa-pen" style="color:orange;cursor:pointer" onclick="editBal('${d.id}')"></i></td>
+                    <td>${u.planName||'Free'}</td><td><button class="btn-sm bg-r" onclick="banUser('${d.id}')">Ban</button></td></tr>`;
+                });
+                document.getElementById('user-list').innerHTML = h;
+            });
+        }
+        async function editBal(id){ let n=prompt("New Balance:"); if(n) await db.collection('users').doc(id).update({balance:parseFloat(n)}); }
+        async function banUser(id){ if(confirm('Ban user?')) await db.collection('users').doc(id).update({isActive:false}); }
+        function searchUser(){
+            let q=document.getElementById('search-u').value.toLowerCase();
+            document.querySelectorAll('#user-list tr').forEach(r=>r.style.display=r.innerText.toLowerCase().includes(q)?'':'none');
+        }
+
+        // --- 6. PACKAGES ---
+        async function addPkg(){
+            let n=document.getElementById('pk-name').value;
+            let p=parseInt(document.getElementById('pk-price').value);
+            if(n && p){ await db.collection('packages').add({name:n, price:p}); Swal.fire('Package Added'); }
+        }
+        function loadPkgs(){
+            db.collection('packages').onSnapshot(s=>{
+                let h=''; s.forEach(d=>{ let v=d.data();
+                    h+=`<div style="padding:10px; border-bottom:1px solid #333; display:flex; justify-content:space-between;"><b>${v.name}</b> <span>৳${v.price}</span> <i class="fas fa-trash" style="color:red;cursor:pointer" onclick="delPkg('${d.id}')"></i></div>`;
+                });
+                document.getElementById('pkg-list-cont').innerHTML=h;
+            });
+        }
+        async function delPkg(id){ if(confirm('Delete?')) await db.collection('packages').doc(id).delete(); }
+
+        // --- 7. SETTINGS ---
+        function loadSet(){
+            db.collection('settings').doc('config').get().then(d=>{
+                if(d.exists){ document.getElementById('set-bkash').value=d.data().bkash_number||''; document.getElementById('set-nagad').value=d.data().nagad_number||''; }
+            });
+        }
+        async function saveSet(){
+            await db.collection('settings').doc('config').set({
+                bkash_number:document.getElementById('set-bkash').value,
+                nagad_number:document.getElementById('set-nagad').value
+            }, {merge:true});
+            Swal.fire('Updated');
+        }
+
+        // --- NAV ---
+        function nav(id, el){
+            document.querySelectorAll('.view-section').forEach(v=>v.classList.add('hidden'));
+            document.getElementById('v-'+id).classList.remove('hidden');
+            document.querySelectorAll('.item').forEach(i=>i.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById('page-title').innerText = el.innerText;
+        }
+    </script>
+</body>
+</html>
